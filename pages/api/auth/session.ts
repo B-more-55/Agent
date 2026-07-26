@@ -1,33 +1,35 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 
-type ResponseData = {
-  success: boolean
-  message?: string
-  sessionToken?: string
+interface SessionResponse {
+  valid?: boolean
+  publicKey?: string
+  error?: string
 }
 
-export default function handler(
+export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse<ResponseData>
+  res: NextApiResponse<SessionResponse>
 ) {
   if (req.method !== 'GET') {
-    return res.status(405).json({ success: false, message: 'Method not allowed' })
+    return res.status(405).json({ error: 'Method not allowed' })
   }
 
   try {
-    const { authorization } = req.headers
+    const token = req.headers.authorization?.split(' ')[1]
 
-    if (!authorization) {
-      return res.status(401).json({ success: false, message: 'Missing authorization header' })
+    if (!token) {
+      return res.status(401).json({ error: 'No token provided' })
     }
 
+    // Decode the token (simple base64 decoding for demo)
+    const publicKey = Buffer.from(token, 'base64').toString('utf-8')
+
     res.status(200).json({
-      success: true,
-      message: 'Session is valid',
-      sessionToken: authorization
+      valid: true,
+      publicKey,
     })
   } catch (error) {
     console.error('Session error:', error)
-    res.status(500).json({ success: false, message: 'Internal server error' })
+    res.status(500).json({ error: 'Internal server error' })
   }
 }

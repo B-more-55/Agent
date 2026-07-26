@@ -1,39 +1,50 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 
-type ResponseData = {
-  success: boolean
-  history?: Array<{
-    signature: string
-    amount: number
-    timestamp: string
-    status: string
-  }>
-  message?: string
+interface Payment {
+  id: string
+  signature: string
+  amount: number
+  timestamp: number
+  status: 'pending' | 'confirmed' | 'failed'
 }
 
-export default function handler(
+interface PaymentResponse {
+  payments?: Payment[]
+  error?: string
+}
+
+// Mock data - in production, query from database
+const mockPayments: Payment[] = [
+  {
+    id: '1',
+    signature: 'mock_signature_1',
+    amount: 0.5,
+    timestamp: Date.now() - 86400000,
+    status: 'confirmed',
+  },
+  {
+    id: '2',
+    signature: 'mock_signature_2',
+    amount: 1.0,
+    timestamp: Date.now() - 3600000,
+    status: 'confirmed',
+  },
+]
+
+export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse<ResponseData>
+  res: NextApiResponse<PaymentResponse>
 ) {
   if (req.method !== 'GET') {
-    return res.status(405).json({ success: false, message: 'Method not allowed' })
+    return res.status(405).json({ error: 'Method not allowed' })
   }
 
   try {
-    const { publicKey } = req.query
-
-    if (!publicKey) {
-      return res.status(400).json({ success: false, message: 'Public key required' })
-    }
-
-    const history = []
-
     res.status(200).json({
-      success: true,
-      history
+      payments: mockPayments,
     })
   } catch (error) {
-    console.error('History error:', error)
-    res.status(500).json({ success: false, message: 'Internal server error' })
+    console.error('Payments error:', error)
+    res.status(500).json({ error: 'Internal server error' })
   }
 }

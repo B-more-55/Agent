@@ -1,33 +1,37 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 
-type ResponseData = {
-  success: boolean
-  message?: string
+interface ClaimResponse {
+  success?: boolean
   transactionSignature?: string
+  message?: string
+  error?: string
 }
 
-export default function handler(
+export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse<ResponseData>
+  res: NextApiResponse<ClaimResponse>
 ) {
   if (req.method !== 'POST') {
-    return res.status(405).json({ success: false, message: 'Method not allowed' })
+    return res.status(405).json({ error: 'Method not allowed' })
   }
 
   try {
-    const { publicKey } = req.body
+    const { publicKey, amount } = req.body
 
-    if (!publicKey) {
-      return res.status(400).json({ success: false, message: 'Public key required' })
+    if (!publicKey || !amount) {
+      return res.status(400).json({ error: 'Missing required fields' })
     }
+
+    // In production, create actual transaction
+    const mockSignature = 'mock_' + Math.random().toString(36).substr(2, 9)
 
     res.status(200).json({
       success: true,
-      message: 'Rewards claimed successfully',
-      transactionSignature: 'signature_here'
+      transactionSignature: mockSignature,
+      message: `Successfully claimed ${amount} SOL`,
     })
   } catch (error) {
     console.error('Claim error:', error)
-    res.status(500).json({ success: false, message: 'Internal server error' })
+    res.status(500).json({ error: 'Internal server error' })
   }
 }
